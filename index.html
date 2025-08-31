@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body, html {
+    margin:0;
+    padding:0;
+    height:100%;
+    overflow:hidden;
+    font-family:sans-serif;
+}
+.bg-video {
+    position: fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    object-fit: cover;
+    z-index:-2;
+}
+.bg-overlay {
+    position: fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background: rgba(0,0,0,0.5);
+    z-index:-1;
+}
+.form-container {
+    position: relative;
+    z-index:1;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+.form-box {
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(15px);
+    padding: 3.5rem;
+    border-radius: 2rem;
+    width: 100%;
+    max-width: 500px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    color: white;
+}
+.form-box h1 {
+    text-align:center;
+    margin-bottom: 2.5rem;
+    font-size: 3rem;
+    font-weight: bold;
+}
+.form-box input {
+    width:100%;
+    padding: 1.2rem;
+    margin-bottom: 1.2rem;
+    border-radius: 1rem;
+    border:none;
+    background:#44444E;
+    color:white;
+    font-size:1.1rem;
+}
+.form-box button {
+    width:100%;
+    padding: 1.2rem;
+    border:none;
+    border-radius: 1rem;
+    background:#FFD93D;
+    color:black;
+    font-weight:bold;
+    font-size:1.2rem;
+    cursor:pointer;
+    transition:0.3s;
+}
+.form-box button:hover {
+    background:#e6c200;
+}
+</style>
+</head>
+<body>
+
+<video autoplay loop muted playsinline class="bg-video">
+  <source src="spider.mp4" type="video/mp4">
+</video>
+<div class="bg-overlay"></div>
+
+<div class="form-container">
+  <div class="form-box">
+    <h1>Login</h1>
+    <input id="loginUser" type="text" placeholder="Username">
+    <input id="loginPass" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p class="text-white text-center mt-4">Don't have an account? <a href="signup.html" class="text-yellow-400 font-bold">Signup</a></p>
+  </div>
+</div>
+
+<script>
+function login(){
+  let user=document.getElementById('loginUser').value;
+  let pass=document.getElementById('loginPass').value;
+  if(!user || !pass) return alert("Fill all fields!");
+  let stored=JSON.parse(localStorage.getItem(user));
+  if(!stored) return alert("User not found");
+  if(stored.password !== pass) return alert("Wrong password");
+  localStorage.setItem("currentUser", user);
+  window.location.href="anime.html";
+}
+</script>
+</body>
+</html>

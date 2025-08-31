@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movies Search</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body, html {margin:0; padding:0; height:100%; overflow-x:hidden;}
+.bg-video {position:fixed; top:0; left:0; width:100%; height:100%; object-fit:cover; z-index:-1;}
+.bg-overlay {background:rgba(0,0,0,0.65); position:fixed; top:0; left:0; width:100%; height:100%; z-index:0;}
+#movie-results { display:flex; flex-wrap:wrap; justify-content:center; z-index:1; position:relative; }
+.movie-card { background:rgba(255,255,255,0.1); backdrop-filter:blur(15px); border-radius:1rem; margin:1rem; width:200px; text-align:center; box-shadow:0 8px 30px rgba(0,0,0,0.3); transition: transform 0.3s, box-shadow 0.3s; flex-shrink:0;}
+.movie-card img {width:100%; height:300px; object-fit:cover; border-radius:0.5rem; margin-bottom:0.5rem;}
+.movie-card p {font-weight:bold; color:#fff; margin-bottom:0.5rem;}
+.movie-track { display:flex; gap:1rem; flex-wrap:nowrap;}
+@media (max-width:640px){ .movie-card{width:150px; margin:0.5rem;} .movie-card img{height:200px;} }
+</style>
+</head>
+<body class="relative min-h-screen">
+
+<video autoplay loop muted playsinline class="bg-video">
+  <source src="red.mp4" type="video/mp4">
+</video>
+<div class="bg-overlay"></div>
+
+<header class="relative z-10 flex flex-col sm:flex-row justify-between items-center p-5 bg-black/40 backdrop-blur-md">
+  <h1 class="text-white text-2xl font-bold mb-2 sm:mb-0">Movies Search</h1>
+  <nav>
+    <a href="dashboard.html" class="text-white mx-2 hover:text-yellow-400">Dashboard</a>
+    <a href="series.html" class="text-white mx-2 hover:text-yellow-400">Series</a>
+    <a href="anime.html" class="text-white mx-2 hover:text-yellow-400">Anime</a>
+    <a href="#" onclick="logout()" class="text-white mx-2 hover:text-yellow-400">Logout</a>
+  </nav>
+</header>
+
+<main class="relative z-10 p-5 flex flex-col items-center">
+  <div class="w-full max-w-xl flex flex-col sm:flex-row mb-6">
+    <input id="movie-search" type="text" placeholder="Search movies..." 
+           class="flex-1 p-3 rounded-l-lg border-none text-white text-lg mb-2 sm:mb-0" 
+           style="background-color:#44444E;">
+    <button onclick="searchMovies()" 
+            class="p-3 rounded-r-lg font-bold hover:bg-gray-300 transition" 
+            style="background-color:#FFD93D; color:black;">
+            Search
+    </button>
+  </div>
+
+  <div id="scroll-container" class="overflow-hidden w-full mb-6">
+    <div id="default-movies" class="movie-track"></div>
+  </div>
+
+  <div id="movie-results"></div>
+</main>
+
+<div id="previewModal" class="fixed top-0 left-0 w-full h-full bg-black/80 flex justify-center items-center hidden z-50">
+  <div class="relative w-4/5 max-w-3xl">
+    <span id="closeModal" class="absolute top-2 right-4 text-4xl text-white cursor-pointer" onclick="closeModal()">&times;</span>
+    <iframe id="previewFrame" class="w-full h-96 rounded-lg" frameborder="0" allowfullscreen></iframe>
+  </div>
+</div>
+
+<script>
+const currentUser = localStorage.getItem('currentUser');
+if(!currentUser) window.location.href='index.html';
+function logout(){ localStorage.removeItem('currentUser'); window.location.href='index.html'; }
+
+const apiKey = "d9b3dab7c5d3c290717797b47c9faa60";
+let defaultMovies = [];
+
+function loadDefaultMovies(){
+  fetch(`https://api.themoviedb.org/3/movie/popular?api_key=${apiKey}&language=en-US&page=1`)
+  .then(res=>res.json())
+  .then(data=>{
+    defaultMovies = data.results;
+    const container=document.getElementById("default-movies");
+    container.innerHTML="";
+    defaultMovies.forEach(item=>{ container.appendChild(createMovieCard(item)); });
+    startLoop();
+  });
+}
+
+function createMovieCard(item){
+  const title=item.title;
+  const id=item.id;
+  const poster=item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : "";
+  const div=document.createElement("div");
+  div.classList.add("movie-card");
+  div.innerHTML=`${poster?`<img src="${poster}" alt="${title}">`:""}<p>${title}</p>
+    <button class="bg-red-500 text-white px-3 py-1 rounded mb-2 hover:bg-red-600" onclick='addMovie("${title.replace(/"/g,"&quot;")}","${id}","${poster}")'>Add</button>
+    <button class="bg-green-500 text-white px-3 py-1 rounded mb-2 hover:bg-green-600" onclick='openPreview(${id})'>Trailer</button>
+  `;
+  return div;
+}
+
+function startLoop(){
+  const track = document.getElementById('default-movies');
+  let pos=0; const speed=1;
+  function loop(){ pos+=speed; if(pos>=track.scrollWidth) pos=0; track.style.transform=`translateX(-${pos}px)`; requestAnimationFrame(loop); }
+  loop();
+}
+
+function searchMovies(){
+  const query=document.getElementById("movie-search").value.trim();
+  if(!query) return alert("Type a search term");
+  const resultsDiv=document.getElementById("movie-results");
+  resultsDiv.innerHTML="<p class='text-white'>Loading...</p>";
+  fetch(`https://api.themoviedb.org/3/search/movie?api_key=${apiKey}&query=${encodeURIComponent(query)}`)
+  .then(res=>res.json())
+  .then(data=>{
+    resultsDiv.innerHTML="";
+    if(!data.results || data.results.length===0){ resultsDiv.innerHTML="<p class='text-white'>No results found.</p>"; return;}
+    data.results.forEach(item=>resultsDiv.appendChild(createMovieCard(item)));
+  });
+}
+
+function addMovie(title,id,img=''){
+  let myLists=JSON.parse(localStorage.getItem('myLists')||'{}');
+  if(!myLists[currentUser]) myLists[currentUser]={movies:[],series:[],anime:[]};
+  if(myLists[currentUser].movies.find(a=>a.id===id)) return alert("Already added!");
+  myLists[currentUser].movies.push({title,id,img});
+  localStorage.setItem('myLists',JSON.stringify(myLists));
+  alert(`${title} added to your movies list!`);
+}
+
+function openPreview(id){
+  fetch(`https://api.themoviedb.org/3/movie/${id}/videos?api_key=${apiKey}`)
+  .then(res=>res.json())
+  .then(data=>{
+    if(data.results && data.results.length>0){
+      const trailer=data.results.find(t=>t.type==="Trailer" && t.site==="YouTube");
+      if(trailer){ document.getElementById("previewFrame").src=`https://www.youtube.com/embed/${trailer.key}`; document.getElementById("previewModal").classList.remove("hidden"); }
+      else alert("Trailer not found");
+    } else alert("Trailer not found");
+  });
+}
+
+function closeModal(){ document.getElementById("previewFrame").src=""; document.getElementById("previewModal").classList.add("hidden"); }
+document.getElementById("movie-search").addEventListener("keydown",e=>{if(e.key==="Enter") searchMovies();});
+window.onload=loadDefaultMovies;
+</script>
+</body>
+</html>
